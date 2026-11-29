@@ -415,11 +415,35 @@ function buildPage(): Canvas {
   return cv;
 }
 
+function resolveOutputDir(): string {
+  // The make.fun runner runs in a fresh container with a READ-ONLY repo dir
+  // and a writable /output: the program must write entry.png there, or the
+  // write throws and the run fails. Locally the cwd is writable, so fall
+  // back to it. Order: env override, then /output if it exists (or can be
+  // created), then the current directory.
+  const env = process.env.MAKEFUN_OUTPUT_DIR;
+  if (env) return env;
+  // Only use /output when the runner already provides it; do not create it
+  // locally, or a plain local run would stop writing ./entry.png.
+  try {
+    if (fs.existsSync("/output")) {
+      fs.accessSync("/output", fs.constants.W_OK);
+      return "/output";
+    }
+  } catch {
+    // fall through to the current directory
+  }
+  return ".";
+}
+
 function main(): void {
   const page = buildPage();
-  writePng(page, "entry.png");
-  const size = fs.statSync("entry.png").size;
-  console.log(`wrote entry.png ${W}x${H} ${size} bytes`);
+  const outDir = resolveOutputDir();
+  fs.mkdirSync(outDir, { recursive: true });
+  const outPath = `${outDir.replace(/\/$/, "")}/entry.png`;
+  writePng(page, outPath);
+  const size = fs.statSync(outPath).size;
+  console.log(`wrote ${outPath} ${W}x${H} ${size} bytes`);
 }
 
 main();

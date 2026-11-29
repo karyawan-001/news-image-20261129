@@ -9,6 +9,24 @@
 - Turn 2 (later message, after running): fixed the Canvas constructor for Node 24
   strip-only mode (no parameter properties) and added vote percentages to the
   bar labels (YES 62% / NO 38%).
+
+## FIX 2026-11-29 13:59 WIB — server rejected the first submission (run_completes fail)
+- Server: "execution 1: the program exited with code 1". Root cause (kit RULES.txt):
+  the runner uses a READ-ONLY repo dir + writable /output; our main.ts wrote
+  entry.png into the cwd, so writeFileSync threw and the program exited 1.
+- Fix (this session, 2 separate edit messages, output-path logic ONLY — no story,
+  layout, font, colour or PNG change): main() now resolves the output dir from
+  process.env.MAKEFUN_OUTPUT_DIR, else /output if it already exists and is
+  writable, else the current directory; mkdirSync recursive before writing;
+  logs the final path. The drawn image is byte-identical.
+- Tests (all exit 0, all sha256 76cc2f11647840d419e8207bfc41312df4c5b4026c332afec41431030a93d4c2):
+  (a) MAKEFUN_OUTPUT_DIR=out node main.ts -> out/entry.png;
+  (b) plain node main.ts in a temp dir -> ./entry.png;
+  (c) read-only cwd + MAKEFUN_OUTPUT_DIR=writable dir -> file written there, exit 0
+  (the runner's situation).
+- Resubmit note: new commit must be pushed to GitHub and submitted; the bundle
+  should include THIS session (and the original rewrite session) — the parent
+  decides the bundle set. Deadline 1 Dec 07:00 WIB.
 - Same 6 verified stories, same facts: Taiwan referendum 7,434,677 yes vs
   4,557,768 no; Kunar blast 10 dead / 110 injured; LA M5.0 quake; Gaza MSF
   17 staff affected; Gukesh-Sindarov 2-2; AI crypto rumour labelled RUMOURED.
